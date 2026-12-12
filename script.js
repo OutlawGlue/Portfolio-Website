@@ -22,11 +22,45 @@ const projects = [
     tag: "programming",
     date: "2026-3-18",
     summary:
-      "A console-based game on barricade.gg, using my own A* algorithm implementation.",
+      "A console-based game on barricade.gg, using my own A* algorithm implementation (also on GitHub).",
     tech: ["C#", "Console"],
     pinned: true,
     cover: "GAME RUNNING",
-    repo: "https://github.com/OutlawGlue/Portfolio-Website",
+    repo: "https://github.com/OutlawGlue/Barricade",
+  },
+  {
+    id: "genius-square-solver",
+    title: "Genius Square Solver",
+    tag: "programming",
+    date: "2026-11-10",
+    summary:
+      "Program to solve the Genius Square game, using a backtracking search to find all solutions.",
+    tech: ["C#", "Console"],
+    pinned: true,
+    cover: "22317 solutions found",
+    repo: "https://github.com/OutlawGlue/Genius-Square-Solver",
+  },
+  {
+    id: "pi-uptime",
+    title: "Uptime Monitoring",
+    tag: "homelab",
+    date: "2026-12-08",
+    summary:
+      "Uptime Kuma in Docker monitoring my services and website, with an email after 3 failed checks",
+    tech: ["Docker", "Uptime", "Cloudflare"],
+    pinned: false,
+    cover: "200 OK",
+  },
+  {
+    id: "pi-user-perms",
+    title: "Service Users + Permissions",
+    tag: "homelab",
+    date: "2026-12-07",
+    summary:
+      "Creating system users for each service, giving the users ownership of their service's data and no more",
+    tech: ["Docker", "Linux", "Security"],
+    pinned: true,
+    cover: "-rwxr--r--",
   },
   {
     id: "portfolio-website",
@@ -39,6 +73,17 @@ const projects = [
     pinned: false,
     cover: "SITE UP",
     repo: "https://github.com/OutlawGlue/Portfolio-Website",
+  },
+  {
+    id: "pi-reverse-proxy",
+    title: "Caddy (Reverse proxy)",
+    tag: "homelab",
+    date: "2026-09-14",
+    summary:
+      "A reverse proxy for my self hosted services, so I don't have to remember port numbers",
+    tech: ["Docker", "Cloudflare", "DNS"],
+    pinned: false,
+    cover: "PROXY.MATTHEWIRVINE.UK",
   },
   {
     id: "dns-stack",
@@ -84,13 +129,13 @@ const skills = ["Linux", "Docker", "Networking", "C#", "Python"];
 const achievements = [
   {
     year: "2026",
-    title: "Began BSc Computer Science",
+    title: "Began BSc Computing Science",
     issuer: "Ulster University, Belfast",
     status: "in progress",
   },
   {
     year: "2026",
-    title: "1st in Computing Science",
+    title: "1st in Computer Science",
     issuer: "Down High School, NI",
     status: "completed",
   },
@@ -175,9 +220,10 @@ function savePins() {
 function cardHTML(p) {
   // Optional field: only build the link if the project actually has a url.
   // Without this check the page would print the word "undefined".
-  const link = p.url
-    ? `<a class="read-link" href="${p.url}" target="_blank" rel="noreferrer">cat README.md</a>`
-    : "";
+
+  // Every card gets a "cat README.md" button. Clicking anywhere on the
+  // card opens the popup; the button is the visible hint for it.
+  const link = `<button class="read-link" type="button">cat README.md</button>`;
 
   // .map() turns each tech name into an <li>, .join("") glues them together
   const chips = p.tech.map((t) => `<li>${t}</li>`).join("");
@@ -186,7 +232,7 @@ function cardHTML(p) {
   const ports = "<i></i>".repeat(8);
 
   return `
-    <article class="unit ${p.pinned ? "is-pinned" : ""}" data-tag="${p.tag}">
+        <article class="unit ${p.pinned ? "is-pinned" : ""}" data-tag="${p.tag}" data-id="${p.id}">
       <div class="unit-head">
         <span class="led"></span>
         <span class="tape">${p.tag}</span>
@@ -317,6 +363,84 @@ document.addEventListener("keydown", function (event) {
 });
 
 /* ---------------------------------------------------------------------
+   SECTION 8b: README POPUP
+   Clicking a card loads projects/<id>.md, turns the markdown into HTML,
+   and shows it in the <dialog>. The address bar becomes #project-<id>
+   so a link to that popup can be shared.
+   --------------------------------------------------------------------- */
+
+const dialog = document.querySelector("#readme-dialog");
+const dialogPath = document.querySelector("#readme-path");
+const dialogRepo = document.querySelector("#readme-repo");
+const dialogBody = document.querySelector("#readme-body");
+const dialogClose = document.querySelector("#readme-close");
+
+async function openReadme(id) {
+  const project = projects.find((p) => p.id === id);
+  if (!project) return;
+
+  dialogPath.textContent = `~/projects/${project.id}/README.md`;
+  dialogBody.innerHTML = '<p class="muted">loading...</p>';
+
+  // Only show the GitHub button if the project has a repo
+  dialogRepo.hidden = !project.repo;
+  if (project.repo) dialogRepo.href = project.repo;
+
+  if (!dialog.open) dialog.showModal();
+  history.replaceState(null, "", `#project-${id}`);
+
+  try {
+    const response = await fetch(`projects/${project.id}.md`);
+    if (!response.ok) throw new Error("not found");
+    const markdown = await response.text();
+
+    // markdown -> HTML -> cleaned of anything unsafe -> into the popup
+    dialogBody.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+
+    dialogBody.querySelectorAll("pre code").forEach(function (block) {
+      hljs.highlightElement(block); // colour the code blocks
+    });
+    dialogBody.querySelectorAll("a").forEach(function (a) {
+      a.target = "_blank"; // links in write-ups open in a new tab
+      a.rel = "noreferrer";
+    });
+  } catch (error) {
+    dialogBody.innerHTML =
+      '<p class="muted">No write-up for this project yet.</p>';
+  }
+  dialogBody.scrollTop = 0;
+}
+
+// Click anywhere on a card (except the pin button) to open it
+grid.addEventListener("click", function (event) {
+  if (event.target.closest(".pin")) return;
+  const card = event.target.closest(".unit");
+  if (card) openReadme(card.dataset.id);
+});
+
+// Close with the esc button, or by clicking the dimmed background.
+// (The Esc key works by itself.)
+dialogClose.addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", function (event) {
+  if (event.target === dialog) dialog.close();
+});
+
+// Whenever it closes (any way), tidy the address bar
+dialog.addEventListener("close", function () {
+  if (location.hash.startsWith("#project-")) {
+    history.replaceState(null, "", "#projects");
+  }
+});
+
+// Open from a shared link (#project-pi-uptime), or close if the hash changed
+function openFromHash() {
+  const match = location.hash.match(/^#project-(.+)$/);
+  if (match) openReadme(match[1]);
+  else if (dialog.open) dialog.close();
+}
+window.addEventListener("hashchange", openFromHash);
+
+/* ---------------------------------------------------------------------
    SECTION 9: THEME TOGGLE
    We put data-theme="dark" or "light" on the <html> tag. The CSS has a
    different set of colours for each. That is all the toggle has to do.
@@ -373,3 +497,4 @@ renderFilters();
 renderProjects();
 renderSkills();
 renderAchievements();
+openFromHash();

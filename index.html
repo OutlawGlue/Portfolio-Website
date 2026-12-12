@@ -17,6 +17,18 @@
 
     <!-- Javascript and CSS -->
     <link rel="stylesheet" href="style.css" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"
+      defer
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"
+      defer
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"
+      defer
+    ></script>
     <script src="script.js" defer></script>
   </head>
 
@@ -32,8 +44,8 @@
       <nav aria-label="Main">
         <a href="#projects">projects</a>
         <a href="#achievements">achievements</a>
-        <a href="#stack">stack</a>
-        <a href="#contact">contact</a>
+        <a href="#about">about</a>
+        <!--<a href="#contact">contact</a>-->
       </nav>
 
       <!-- Dark/Light mode toggle -->
@@ -115,7 +127,7 @@
       </section>
 
       <!-- Projects -->
-      <section>
+      <section id="projects">
         <!-- Heading for this section -->
         <div class="section-heading">
           <p class="tape">projects</p>
@@ -200,6 +212,31 @@
         </div>
       </section>
     </main>
+
+    <!-- README popup (opened by script.js) -->
+    <dialog id="readme-dialog" class="readme" aria-label="Project write-up">
+      <div class="readme-bar">
+        <span id="readme-path">~/projects/README.md</span>
+        <a
+          id="readme-repo"
+          class="button"
+          href="#"
+          target="_blank"
+          rel="noreferrer"
+          hidden
+          >view on github</a
+        >
+        <button
+          id="readme-close"
+          class="theme-btn"
+          type="button"
+          aria-label="Close write-up"
+        >
+          esc
+        </button>
+      </div>
+      <div id="readme-body" class="markdown"></div>
+    </dialog>
 
     <!-- Footer-->
     <footer class="site-footer">
